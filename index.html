@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahmed Salama Portfolio</title>
+<meta name="claude:search" content="A personal portfolio built as five stacked paper sheets on a dark blue drafting table. Drag to turn the stack, pull the sheets apart, move the light, and click a sheet to read about Ahmed Salama's work, skills, experience and contact details. Also known as an exploded view or layered 3D portfolio.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@1&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: a drafting table with a stack of five paper sheets you can turn and pull apart, and a paper side panel that reads the selected sheet. */
+:root{
+  color-scheme:dark;
+  --table:#0a1a3c; --table-2:#0e2350; --dot:rgba(150,180,235,.16);
+  --ink:#1c2330; --ink2:#2a3342; --ink3:#455064; --rule:#e2e5ea;
+  --paper:#f6f5f1; --card:#ffffff; --red:#e2482b;
+  --pill:#e9efff; --pill-ink:#0a1a3c; --on-table:#9db0d4; --on-table-hi:#dbe5f7;
+  --f-sans:"IBM Plex Sans",system-ui,sans-serif;
+  --f-ar-body:"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;
+  --f-serif:"Instrument Serif",Georgia,serif;
+  --f-ar:"IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --w:min(460px,50vw);
+  --halo:70,115,215; --floor:rgba(2,8,24,.75); --shade:1; --pill-hover:#fff;
+  --sunbeam:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0));
+  --sx:8; --sy:10; --bright:.9; --warm:0; --glow:.3;
+}
+/* light mode: pale blue table with a soft patch of sunlight in the top-left corner */
+html[data-mode="light"]{
+  color-scheme:light;
+  --table:#dbe6f5; --dot:rgba(40,80,150,.17);
+  --pill:#0f2350; --pill-ink:#e9efff; --pill-hover:#1b3270; --on-table:#4a5d82; --on-table-hi:#1c2f55;
+  --halo:255,226,150; --floor:rgba(30,55,110,.36); --shade:.55;
+  --sunbeam:radial-gradient(55% 50% at 0% 0%,rgba(255,206,110,.55),rgba(255,206,110,0) 72%);
+}
+*{box-sizing:border-box}
+html{background:var(--table)}
+body{
+  margin:0;min-height:100dvh;color:var(--ink);font:15px/1.5 var(--f-sans);-webkit-font-smoothing:antialiased;
+  background:
+    var(--sunbeam),
+    radial-gradient(60% 55% at 38% 50%,rgba(var(--halo),calc(.10 + var(--glow)*.35)),transparent 70%),
+    radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/34px 34px,
+    var(--table);
+  padding-block:20px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:20px;max-width:1500px;margin:0 auto;min-height:calc(100dvh - 40px)}
+
+/* ---------- stage ---------- */
+.stage{position:sticky;top:20px;align-self:start;height:calc(100dvh - 40px);min-height:520px;min-width:0;touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none}
+.stage.turning{cursor:grabbing}
+.stage:focus-visible{box-shadow:0 0 0 2px var(--on-table);border-radius:14px}
+.scene{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 38%;overflow:visible}
+.model{
+  position:absolute;left:50%;top:50%;width:var(--w);height:calc(var(--w)*.64);
+  margin:calc(var(--w)*-.32) 0 0 calc(var(--w)*-.5);
+  transform-style:preserve-3d;
+  transform:rotateX(var(--rx,58deg)) rotateZ(var(--rz,-28deg)) translateZ(calc(var(--step,6px)*-2.5));
+}
+.floor{
+  position:absolute;inset:-6%;border-radius:18px;background:var(--floor);filter:blur(26px);
+  opacity:calc(.35 + var(--bright)*.35);
+  transform:translateZ(calc(var(--step,6px)*-.55 - 6px)) translate(calc(var(--sx)*var(--spread,1)*1px),calc(var(--sy)*var(--spread,1)*1px));
+}
+.layer{
+  --i:0;
+  position:absolute;inset:0;font-size:calc(var(--w)/440*14px);
+  border-radius:1.1em;padding:1.5em 1.6em;overflow:hidden;
+  background:var(--sheet,#f6f5f1);color:var(--ink);cursor:pointer;
+  transform:translateZ(calc(var(--i)*var(--step,6px) + var(--lift,0)*1px));
+  box-shadow:
+    calc(var(--sx)*.45px) calc(var(--sy)*.45px) 1.6em rgba(0,0,0,calc((.28 + (1 - var(--bright))*.2)*var(--shade))),
+    inset 0 0 0 1px rgba(28,35,48,.10);
+  filter:brightness(var(--bright));
+  transition:opacity .25s,box-shadow .25s,filter .25s;
+  outline:none;
+}
+.layer::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,150,70,var(--warm)),rgba(255,190,120,0) 70%);mix-blend-mode:multiply}
+.layer .edge{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(28,35,48,.14)}
+.model.has-sel .layer:not(.sel){filter:brightness(calc(var(--bright)*.7))}
+.layer.sel{box-shadow:calc(var(--sx)*.6px) calc(var(--sy)*.6px) 2em rgba(0,0,0,.4),0 0 0 2px var(--red)}
+.layer:focus-visible{box-shadow:0 0 0 3px var(--pill),calc(var(--sx)*.45px) calc(var(--sy)*.45px) 1.6em rgba(0,0,0,.35)}
+.layer .lab{position:relative;z-index:1;font:500 .78em var(--f-mono);letter-spacing:.04em;color:var(--ink2);text-transform:uppercase}
+.layer h3{position:relative;z-index:1;margin:.3em 0 .25em;font:italic 400 2.7em/1.02 var(--f-serif);letter-spacing:-.005em}
+.layer p{position:relative;z-index:1;margin:0;max-width:58%;color:var(--ink2);font-size:1.05em;font-weight:500;line-height:1.35}
+.layer .contour{position:absolute;right:-6%;bottom:-18%;width:70%;height:auto;pointer-events:none}
+.layer .contour path{fill:none;stroke:rgba(28,35,48,.17);stroke-width:1}
+
+/* white-blue crystal LED glow on hover */
+.layer .lab,.layer h3,.layer p,.layer .contour,.layer .edge{pointer-events:none}
+.layer::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(238,249,255,.95) 0,rgba(150,210,255,.55) 16%,rgba(110,170,255,.18) 38%,rgba(110,170,255,0) 62%)}
+.layer:hover::before{opacity:1}
+.layer:hover{
+  filter:brightness(max(var(--bright),.92));
+  box-shadow:0 0 0 1.5px rgba(214,238,255,.95),0 0 .9em .15em rgba(150,210,255,.9),0 0 3em .4em rgba(90,160,255,.55),calc(var(--sx)*.45px) calc(var(--sy)*.45px) 1.6em rgba(0,0,0,.3)}
+.model.has-sel .layer:not(.sel):hover{filter:brightness(max(var(--bright),.92))}
+.layer.sel:hover{box-shadow:0 0 0 2px var(--red),0 0 .9em .15em rgba(150,210,255,.9),0 0 3em .4em rgba(90,160,255,.55)}
+
+/* ---------- bottom bar ---------- */
+.bar{position:absolute;left:0;right:0;bottom:6px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;pointer-events:none}
+.bar>*{pointer-events:auto}
+#toggle{appearance:none;border:0;border-radius:999px;padding:11px 20px 12px;min-width:206px;background:var(--pill);color:var(--pill-ink);font:600 14px/1 var(--f-sans);cursor:pointer;box-shadow:0 6px 18px -6px rgba(0,0,0,.55)}
+#toggle:hover{background:var(--pill-hover)}
+#toggle:focus-visible{outline:2px solid var(--pill);outline-offset:3px}
+.hint{font-size:13px;color:var(--on-table);text-align:center}
+
+/* ---------- side panel ---------- */
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{position:relative;background-color:var(--paper);border-radius:14px;box-shadow:inset 0 0 0 1px var(--rule),0 10px 28px -14px rgba(0,0,0,.6);padding:16px 18px}
+.eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:13px;margin-bottom:10px}
+.brand svg{width:18px;height:18px;flex:none}
+.brand b{color:var(--ink);font-weight:600}
+.brand .meta{margin-inline-start:auto;font:400 11px var(--f-mono);color:var(--ink3)}
+h1{margin:4px 0 6px;font:italic 400 40px/1.08 var(--f-serif);letter-spacing:-.005em;text-wrap:balance}
+.lede{margin:0;color:var(--ink2);max-width:42ch}
+
+.ways{display:grid;gap:2px;margin:6px -8px -6px}
+.way{appearance:none;display:grid;grid-template-columns:26px 1fr;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:9px;padding:7px 8px 8px;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.way b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600}
+.way em{font:italic 400 19px/1.05 var(--f-serif);display:block}
+.way small{display:block;font-size:13px;font-weight:500;line-height:1.25;color:var(--ink3)}
+.way:hover,.way:focus-visible{background:#f1f2f5;outline:none}
+.way[aria-pressed="true"]{background:#eef0f3}
+.way[aria-pressed="true"] b{background:var(--red)}
+.way:focus-visible{box-shadow:0 0 0 2px var(--ink)}
+.way:hover{box-shadow:inset 0 0 0 1px rgba(150,205,255,.9),0 0 14px rgba(120,185,255,.55)}
+.card:hover{background-image:radial-gradient(280px circle at var(--cx,50%) var(--cy,0%),rgba(160,215,255,.42),rgba(160,215,255,0) 70%);box-shadow:inset 0 0 0 1px rgba(170,220,255,.95),0 0 0 1px rgba(190,230,255,.6),0 0 26px 2px rgba(110,180,255,.5),0 10px 28px -14px rgba(0,0,0,.6)}
+
+#detail{min-height:230px}
+#detail h2{margin:3px 0 8px;font:italic 400 30px/1.1 var(--f-serif)}
+#detail p{margin:0 0 10px;color:var(--ink2)}
+#detail .body{animation:rise .28s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 0}
+.facts dt{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding-top:2px}
+.facts dd{margin:0;color:var(--ink)}
+.group+.group{margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border-radius:999px;background:#eef0f3;padding:4px 10px 5px;font-weight:500;font-size:13px}
+.item{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}
+.item:first-of-type{border-top:0;padding-top:2px}
+.item.solo{grid-template-columns:1fr}
+.item .lnk{display:flex;align-items:center;gap:6px;width:fit-content;margin-top:5px;font-weight:600;font-size:13px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(28,35,48,.35)}
+.item .lnk svg{width:10px;height:10px}
+.item .lnk:hover{color:#1f55c9;text-decoration-color:#1f55c9}
+.item .lnk:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:3px}
+
+.item time{font:400 12px var(--f-mono);color:var(--ink3);padding-top:2px;white-space:nowrap}
+.item b{display:block;font-weight:600}
+.item span{color:var(--ink2)}
+.copyrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--rule)}
+.copyrow:first-of-type{border-top:0;padding-top:2px}
+.copyrow .k{width:70px;flex:none;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.copyrow .v{flex:1;min-width:0;font:400 13px var(--f-mono);overflow-wrap:anywhere;user-select:all}
+.copyrow button{appearance:none;border:0;border-radius:999px;background:var(--ink);color:#fff;font:500 12px var(--f-sans);padding:5px 12px 6px;cursor:pointer}
+.copyrow button:hover{background:#2a3345}
+.copyrow button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.row{display:flex;align-items:baseline;justify-content:space-between}
+#clock{font:400 13px var(--f-mono)}
+#sun{appearance:none;display:block;width:100%;height:26px;margin:7px 0 2px;background:transparent;cursor:pointer}
+#sun::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#f3a25b 0%,#f6d98b 20%,#fdf6dc 45%,#f6d98b 70%,#ee7e4a 88%,#3b4a78 100%);box-shadow:inset 0 0 0 1px rgba(28,35,48,.15)}
+#sun::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#f3a25b 0%,#f6d98b 20%,#fdf6dc 45%,#f6d98b 70%,#ee7e4a 88%,#3b4a78 100%);box-shadow:inset 0 0 0 1px rgba(28,35,48,.15)}
+#sun::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px var(--ink),0 2px 4px rgba(28,35,48,.25)}
+#sun::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 1.5px var(--ink),0 2px 4px rgba(28,35,48,.25)}
+#sun:focus{outline:none}
+#sun:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2.5px var(--ink),0 0 0 5px #ffd9a8}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3)}
+
+
+/* ---------- availability, links, language, tip ---------- */
+.badge{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:4px 11px 5px;border-radius:999px;background:#e4f4ea;color:#17613a;font-weight:500;font-size:13px}
+.badge i{width:8px;height:8px;border-radius:50%;background:#2fb26a;box-shadow:0 0 0 3px rgba(47,178,106,.22);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(47,178,106,0)}}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cta a{display:inline-flex;align-items:center;gap:7px;padding:8px 14px 9px;border-radius:999px;font-weight:600;font-size:13px;text-decoration:none;background:var(--ink);color:#fff}
+.cta a.alt{background:#eceef2;color:var(--ink)}
+.cta a:hover{filter:brightness(1.2)}
+.cta a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cta svg{width:11px;height:11px}
+.lang{position:absolute;top:0;right:0;z-index:5;appearance:none;border:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--pill);color:var(--pill-ink);cursor:pointer;box-shadow:0 6px 18px -6px rgba(0,0,0,.55);touch-action:manipulation}
+.lang svg{width:22px;height:22px}
+.lang:hover{background:var(--pill-hover);box-shadow:0 0 0 1.5px rgba(214,238,255,.95),0 0 18px 2px rgba(120,185,255,.7)}
+.lang:focus-visible{outline:2px solid var(--pill);outline-offset:3px}
+.tip{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:4;max-width:calc(100% - 120px);padding:8px 16px 9px;border-radius:999px;background:var(--pill);color:var(--pill-ink);font-size:13px;font-weight:500;text-align:center;pointer-events:none;box-shadow:0 6px 18px -8px rgba(0,0,0,.6);transition:opacity .5s,visibility .5s}
+.tip.off{opacity:0;visibility:hidden}
+#sun,.ends{direction:ltr}
+
+/* ---------- theme button (top left) ---------- */
+.theme{left:0;right:auto}
+.theme svg{position:absolute;inset:0;margin:auto;width:22px;height:22px;transition:opacity .3s,transform .45s}
+.theme .moon{color:#2f6bd6;fill:currentColor;filter:drop-shadow(0 0 5px rgba(60,130,255,.65))}
+.theme .sun{color:#ffc24a;opacity:0;transform:rotate(-70deg) scale(.5);filter:drop-shadow(0 0 5px rgba(255,190,60,.9))}
+html[data-mode="light"] .theme .sun{opacity:1;transform:none}
+html[data-mode="light"] .theme .moon{opacity:0;transform:rotate(70deg) scale(.5)}
+html[data-mode="light"] .layer:hover{box-shadow:0 0 0 1.5px rgba(70,140,235,.95),0 0 .9em .15em rgba(110,175,255,.7),0 0 2.6em .3em rgba(90,160,255,.4),calc(var(--sx)*.45px) calc(var(--sy)*.45px) 1.6em rgba(0,0,0,.18)}
+html[data-mode="light"] .layer.sel:hover{box-shadow:0 0 0 2px var(--red),0 0 .9em .15em rgba(110,175,255,.7),0 0 2.6em .3em rgba(90,160,255,.4)}
+
+/* section titles: near-black, with a hairline stroke so the thin italic reads darker */
+.layer h3,.way em,#detail h2{color:#080d18;-webkit-text-stroke:.45px #080d18}
+html[lang="ar"] .layer h3,html[lang="ar"] .way em,html[lang="ar"] #detail h2{-webkit-text-stroke:0}
+
+/* ---------- Arabic ---------- */
+html[lang="ar"] body{font-family:var(--f-ar-body)}
+html[lang="ar"] #toggle,html[lang="ar"] .copyrow button,html[lang="ar"] .cta a{font-family:var(--f-ar-body)}
+html[lang="ar"] .side,html[lang="ar"] .layer{direction:rtl}
+html[lang="ar"] h1,html[lang="ar"] #detail h2,html[lang="ar"] .layer h3,html[lang="ar"] .way em{font-family:var(--f-ar);font-style:normal;font-weight:600}
+html[lang="ar"] h1{font-size:33px;line-height:1.3}
+html[lang="ar"] #detail h2{font-size:25px}
+html[lang="ar"] .layer h3{font-size:2.1em;line-height:1.25}
+html[lang="ar"] .way em{font-size:17px}
+html[lang="ar"] .eyebrow,html[lang="ar"] .facts dt,html[lang="ar"] .copyrow .k,html[lang="ar"] .layer .lab{letter-spacing:0;text-transform:none}
+html[lang="ar"] .layer .contour{right:auto;left:-6%;transform:scaleX(-1)}
+html[lang="ar"] .copyrow .v{direction:ltr;text-align:right}
+
+/* ---------- narrow screens ---------- */
+@media (max-width:900px){
+  :root{--w:min(400px,76vw)}
+  .app{grid-template-columns:minmax(0,1fr);min-height:0}
+  .stage{position:relative;top:auto;min-height:0;height:520px}
+  h1{font-size:34px}
+  .hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){#detail .body,.badge i{animation:none}.layer,.tip{transition:none}}
+</style>
+</head>
+<body>
+
+
+<main class="app">
+  <section class="stage" id="stage" tabindex="0">
+    <div class="scene"><div class="model" id="model"><div class="floor"></div></div></div>
+    <button id="theme" class="lang theme" type="button"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
+    <button id="lang" class="lang" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 4 5.8 4 9s-1.4 6.2-4 9c-2.6-2.8-4-5.8-4-9s1.4-6.2 4-9z"/></svg></button>
+    <div class="tip" id="tip" role="status"></div>
+    <div class="bar">
+      <button id="toggle" type="button"></button>
+      <span class="hint" data-t="hint"></span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <div class="brand">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 16.5 7.6 5l3.3 5.6 2-2.9 5.6 8.8z" fill="#1c2330"/><path d="M7.6 5l1.9 3.3-1.6 1.2-1.5-1.2z" fill="#fff" opacity=".9"/></svg>
+        <b data-t="brand"></b><span class="meta" data-t="meta"></span>
+      </div>
+      <div class="eyebrow" data-t="role"></div>
+      <h1 data-t="name"></h1>
+      <p class="lede" data-t="lede"></p>
+      <div class="badge"><i></i><span data-t="avail"></span></div>
+      <div class="cta">
+        <a href="https://wa.me/201214038782" target="_blank" rel="noopener"><span data-t="wa"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+        <a class="alt" href="https://www.linkedin.com/in/ahmed-salama-604374453" target="_blank" rel="noopener"><span data-t="li"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a>
+      </div>
+      <div class="ways" id="ways"></div>
+    </section>
+
+    <section class="card" id="detail" aria-live="polite"></section>
+
+  </aside>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Top sheet first. Edit the words here and the page follows.
+  const COLORS = ['#f6f5f1', '#e9eef7', '#f1ede3', '#dfe8f2', '#cfdced'];
+  const L = {
+    en: {
+      ui: {
+        brand: 'Portfolio', meta: (n) => n + ' sheets', role: 'Data engineer', name: 'Ahmed Salama',
+        lede: 'I am passionate about working in technology and keep developing both my soft skills and my hard skills.',
+        avail: 'Available for freelance', wa: 'WhatsApp', li: 'LinkedIn',
+        apart: 'Take it apart', together: 'Put it back together',
+        hint: 'Drag to turn. Scroll to pull apart. Click a sheet to open it.',
+        tip: 'Drag to turn the sheets, then click one to open it.',
+                sheetOf: (k, n) => 'Sheet ' + k + ' of ' + n, sheetWord: 'sheet',
+        none: 'Nothing open', pick: 'Pick a sheet', pickText: 'Click any sheet in the stack, or choose one from the list above.',
+        toLight: 'Switch to light mode', toDark: 'Switch to dark mode', copy: 'Copy', copied: 'Copied', selected: 'Selected',
+        langLabel: 'العربية', stageLabel: 'Interactive stack of five sheets. Drag to turn, arrow keys to rotate, space to take apart.'
+      },
+      sheets: [
+        { name: 'About', sub: 'Who I am and how I work', summary: 'Data engineer, based in Beni Suef.',
+          html: `<p>I am a data engineer and a very passionate person. I love working in technology and I keep developing my soft skills and my hard skills.</p>
+            <dl class="facts"><dt>Based in</dt><dd>Beni Suef, Egypt</dd><dt>Role</dt><dd>Data engineer</dd><dt>Works</dt><dd>Freelance</dd><dt>Languages</dt><dd>Arabic, English</dd></dl>` },
+        { name: 'Skills', sub: 'Tools I reach for', summary: 'Data tools, roles and design.',
+          html: `<div class="group"><div class="eyebrow">Technical</div><div class="chips"><span class="chip">Excel</span><span class="chip">SQL</span><span class="chip">Python</span><span class="chip">Power BI</span><span class="chip">dbt</span><span class="chip">Airflow</span><span class="chip">AWS</span><span class="chip">AI</span></div></div>
+            <div class="group"><div class="eyebrow">Roles</div><div class="chips"><span class="chip">Data engineer</span><span class="chip">Data analyst</span></div></div>
+            <div class="group"><div class="eyebrow">Background</div><div class="chips"><span class="chip">BIS</span></div></div>
+            <div class="group"><div class="eyebrow">Design</div><div class="chips"><span class="chip">Canva</span><span class="chip">Montage</span><span class="chip">UI/UX</span><span class="chip">Higgsfield</span></div></div>` },
+        { name: 'Projects', sub: 'Selected work', summary: 'Two things I built.',
+          html: `<div class="item"><time>2026</time><div><b>Data Engineer Roadmap</b><span>A complete learning roadmap for the data engineer path, from a BIS background.</span><a class="lnk" href="https://ahmedsalama13.github.io/data-engineer-roadmap/" target="_blank" rel="noopener">View project<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a></div></div>
+            <div class="item"><time>2026</time><div><b>Technical Portfolio</b><span>A professionally built technical portfolio.</span><a class="lnk" href="https://claude.ai/artifact/YRdr3rDjhwDJw4CCefVCrA" target="_blank" rel="noopener">View project<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a></div></div>` },
+        { name: 'Experience', sub: 'Where I have worked', summary: 'Data engineer, 2024 to 2026.',
+          html: `<div class="item"><time>2024–26</time><div><b>Data engineer</b><span>Worked at a marketing company, M S. Recorded the details of every new client in Excel files, summarised them, then scheduled them against targets. Used Excel and SQL to organise the data, and built Power BI dashboards to analyse the company's finances and numbers and help increase profits.</span></div></div>
+            <div class="item"><time>2023–26</time><div><b>Sales and marketing</b><span>Experience in sales, marketing, sales management and advertising. Soft skills: public speaking and persuasion.</span></div></div>` },
+        { name: 'Contact', sub: 'Say hello', summary: 'Email, phone and LinkedIn.',
+          html: `<p>Open to new projects. Email is the fastest way to reach me.</p>
+            <div class="copyrow"><span class="k">Email</span><span class="v">engineer7737@gmail.com</span><button type="button" data-copy></button></div>
+            <div class="copyrow"><span class="k">Phone</span><span class="v">+20 121 403 8782</span><button type="button" data-copy></button></div>
+            <div class="copyrow"><span class="k">LinkedIn</span><span class="v">www.linkedin.com/in/ahmed-salama-604374453</span><button type="button" data-copy></button></div>` }
+      ]
+    },
+    ar: {
+      ui: {
+        brand: 'البورتفوليو', meta: (n) => n + ' طبقات', role: 'مهندس بيانات', name: 'أحمد سلامة',
+        lede: 'أنا شغوف بالعمل في مجال التكنولوجيا، وأواصل تطوير مهاراتي الشخصية ومهاراتي التقنية.',
+        avail: 'متاح للعمل الحر', wa: 'واتساب', li: 'لينكدإن',
+        apart: 'فك الطبقات', together: 'أعد تركيبها',
+        hint: 'اسحب للتدوير. مرّر للفك. اضغط على طبقة لفتحها.',
+        tip: 'اسحب لتدوير الطبقات، ثم اضغط على أي طبقة لفتحها.',
+                sheetOf: (k, n) => 'الطبقة ' + k + ' من ' + n, sheetWord: 'طبقة',
+        none: 'لا شيء مفتوح', pick: 'اختر طبقة', pickText: 'اضغط على أي طبقة في المجموعة، أو اخترها من القائمة أعلاه.',
+        toLight: 'التبديل إلى الوضع الفاتح', toDark: 'التبديل إلى الوضع الداكن', copy: 'نسخ', copied: 'تم النسخ', selected: 'تم التحديد',
+        langLabel: 'English', stageLabel: 'مجموعة تفاعلية من خمس طبقات. اسحب للتدوير، أو استخدم الأسهم، أو المسافة للفك.'
+      },
+      sheets: [
+        { name: 'نبذة', sub: 'من أنا وكيف أعمل', summary: 'مهندس بيانات من بني سويف.',
+          html: `<p>أنا مهندس بيانات وشخص شغوف جدًا. أحب العمل في مجال التكنولوجيا وأواصل تطوير مهاراتي الشخصية والتقنية.</p>
+            <dl class="facts"><dt>المدينة</dt><dd>بني سويف، مصر</dd><dt>الوظيفة</dt><dd>مهندس بيانات</dd><dt>نوع العمل</dt><dd>عمل حر</dd><dt>اللغات</dt><dd>العربية، الإنجليزية</dd></dl>` },
+        { name: 'المهارات', sub: 'الأدوات التي أستخدمها', summary: 'أدوات البيانات والأدوار والتصميم.',
+          html: `<div class="group"><div class="eyebrow">التقنية</div><div class="chips"><span class="chip">Excel</span><span class="chip">SQL</span><span class="chip">Python</span><span class="chip">Power BI</span><span class="chip">dbt</span><span class="chip">Airflow</span><span class="chip">AWS</span><span class="chip">AI</span></div></div>
+            <div class="group"><div class="eyebrow">الأدوار</div><div class="chips"><span class="chip">مهندس بيانات</span><span class="chip">محلل بيانات</span></div></div>
+            <div class="group"><div class="eyebrow">الخلفية</div><div class="chips"><span class="chip">BIS</span></div></div>
+            <div class="group"><div class="eyebrow">التصميم</div><div class="chips"><span class="chip">Canva</span><span class="chip">مونتاج</span><span class="chip">UI/UX</span><span class="chip">Higgsfield</span></div></div>` },
+        { name: 'المشاريع', sub: 'أعمال مختارة', summary: 'عملان نفّذتهما.',
+          html: `<div class="item"><time>2026</time><div><b>خريطة تعليم مهندس البيانات</b><span>خريطة تعليم متكاملة لمسار مهندس البيانات، من خلفية BIS.</span><a class="lnk" href="https://ahmedsalama13.github.io/data-engineer-roadmap/" target="_blank" rel="noopener">عرض المشروع<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a></div></div>
+            <div class="item"><time>2026</time><div><b>بورتفوليو تقني</b><span>بورتفوليو تقني بشكل احترافي.</span><a class="lnk" href="https://claude.ai/artifact/YRdr3rDjhwDJw4CCefVCrA" target="_blank" rel="noopener">عرض المشروع<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg></a></div></div>` },
+        { name: 'الخبرات', sub: 'أين عملت', summary: 'مهندس بيانات، من 2024 إلى 2026.',
+          html: `<div class="item"><time>2024–26</time><div><b>مهندس بيانات</b><span>عملت في شركة تسويق (M S). سجّلت بيانات كل عميل جديد في ملفات Excel، ولخّصتها، ثم جدولتها وفق الأهداف. استخدمت Excel وSQL لترتيب البيانات، وبنيت لوحات تحكم بـPower BI لتحليل مالية الشركة وأرقامها والمساهمة في زيادة الأرباح.</span></div></div>
+            <div class="item"><time>2023–26</time><div><b>المبيعات والتسويق</b><span>خبرة في المبيعات والتسويق وإدارة المبيعات والإعلانات. مهارات شخصية: التحدث والإقناع.</span></div></div>` },
+        { name: 'التواصل', sub: 'تواصل معي', summary: 'البريد والهاتف ولينكدإن.',
+          html: `<p>متاح لمشاريع جديدة. البريد الإلكتروني أسرع وسيلة للتواصل معي.</p>
+            <div class="copyrow"><span class="k">البريد</span><span class="v">engineer7737@gmail.com</span><button type="button" data-copy></button></div>
+            <div class="copyrow"><span class="k">الهاتف</span><span class="v">+20 121 403 8782</span><button type="button" data-copy></button></div>
+            <div class="copyrow"><span class="k">لينكدإن</span><span class="v">www.linkedin.com/in/ahmed-salama-604374453</span><button type="button" data-copy></button></div>` }
+      ]
+    }
+  };
+  let lang = 'en';
+  const N = L.en.sheets.length; // layer index: 0 is the bottom sheet (Contact), N-1 the top (About)
+  let sel = 0, hover = -1;
+
+  // ---------- build the stack ----------
+  const model = $('#model'), ways = $('#ways'), detail = $('#detail'), stage = $('#stage'), toggle = $('#toggle'), langBtn = $('#lang'), tip = $('#tip');
+  const layers = [];
+  function contour(seed) {
+    const rnd = (k) => Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453 % 1;
+    let d = '';
+    for (let r = 0; r < 8; r++) {
+      const base = 22 + r * 20, ph = Math.abs(rnd(r)) * 6, k = 2 + (r % 3);
+      let p = '';
+      for (let a = 0; a <= 48; a++) {
+        const t = a / 48 * Math.PI * 2, rr = base * (1 + 0.1 * Math.sin(k * t + ph) + 0.05 * Math.sin((k + 2) * t + ph * 2));
+        p += (a ? 'L' : 'M') + (100 + Math.cos(t) * rr * 1.25).toFixed(1) + ' ' + (100 + Math.sin(t) * rr).toFixed(1);
+      }
+      d += `<path d="${p}Z"/>`;
+    }
+    return `<svg class="contour" viewBox="0 0 200 200" aria-hidden="true">${d}</svg>`;
+  }
+  for (let k = 0; k < N; k++) {
+    const el = document.createElement('div');
+    el.className = 'layer'; el.setAttribute('role', 'button'); el.tabIndex = 0;
+    el.style.setProperty('--i', N - 1 - k); el.style.setProperty('--sheet', COLORS[k]);
+    model.appendChild(el);
+    layers[k] = { el, lift: 0 };
+
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'way'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => select(sel === k ? -1 : k));
+    b.addEventListener('pointerenter', () => setHover(k));
+    b.addEventListener('pointerleave', () => setHover(-1));
+    ways.appendChild(b);
+  }
+
+  function select(k) {
+    sel = k;
+    const D = L[lang];
+    layers.forEach((l, j) => l.el.classList.toggle('sel', j === k));
+    model.classList.toggle('has-sel', k >= 0);
+    [...ways.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === k)));
+    if (k < 0) {
+      detail.innerHTML = `<div class="eyebrow">${D.ui.none}</div><div class="body"><h2>${D.ui.pick}</h2><p>${D.ui.pickText}</p></div>`;
+    } else {
+      const s = D.sheets[k];
+      detail.innerHTML = `<div class="body"><h2>${s.name}</h2>${s.html}</div>`;
+      detail.querySelectorAll('.copyrow').forEach((row) => {
+        const btn = row.querySelector('button'), v = row.querySelector('.v');
+        btn.textContent = D.ui.copy;
+        btn.addEventListener('click', async () => {
+          let ok = false;
+          try { await navigator.clipboard.writeText(v.textContent); ok = true; } catch (e) {
+            const r = document.createRange(); r.selectNodeContents(v); const g = getSelection(); g.removeAllRanges(); g.addRange(r);
+          }
+          btn.textContent = ok ? D.ui.copied : D.ui.selected;
+          setTimeout(() => { btn.textContent = D.ui.copy; }, 1600);
+        });
+      });
+    }
+    need();
+  }
+
+  // ---------- language ----------
+  const setLabel = () => { toggle.textContent = st.eT > 0.2 ? L[lang].ui.together : L[lang].ui.apart; };
+  function applyLang() {
+    const D = L[lang];
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach((el) => { const v = D.ui[el.dataset.t]; el.textContent = typeof v === 'function' ? v(N) : v; });
+    stage.setAttribute('aria-label', D.ui.stageLabel);
+    langBtn.setAttribute('aria-label', D.ui.langLabel); langBtn.title = D.ui.langLabel;
+    tip.textContent = D.ui.tip;
+    updateThemeLabel();
+    D.sheets.forEach((s, k) => {
+      layers[k].el.innerHTML = `${contour(k + 3)}<h3>${s.name}</h3><p>${s.summary}</p><div class="edge"></div>`;
+      layers[k].el.setAttribute('aria-label', s.name + ' ' + D.ui.sheetWord);
+      ways.children[k].innerHTML = `<b>${k + 1}</b><span><em>${s.name}</em><small>${s.sub}</small></span>`;
+    });
+    setLabel(); select(sel);
+  }
+  langBtn.addEventListener('click', () => { lang = lang === 'en' ? 'ar' : 'en'; applyLang(); });
+
+  // ---------- motion state ----------
+  const st = { e: reduce ? 1 : 0, eT: 1, rz: -28, rx: 58, rzT: -28, rxT: 58 };
+  let raf = 0, last = 0;
+
+  function render() {
+    const step = 5 + st.e * 78;
+    const r = document.documentElement.style;
+    r.setProperty('--step', step.toFixed(2) + 'px');
+    r.setProperty('--rz', st.rz.toFixed(2) + 'deg');
+    r.setProperty('--rx', st.rx.toFixed(2) + 'deg');
+    r.setProperty('--spread', (0.5 + st.e * 1.6).toFixed(3));
+    layers.forEach((l) => l.el.style.setProperty('--lift', l.lift.toFixed(2)));
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    const k = 1 - Math.exp(-dt * 8);
+    let busy = false;
+    const ease = (a, b) => { const d = b - a; if (Math.abs(d) < 0.002) return b; busy = true; return a + d * k; };
+    st.e = ease(st.e, st.eT); st.rz = ease(st.rz, st.rzT); st.rx = ease(st.rx, st.rxT);
+    layers.forEach((l, j) => { l.lift = ease(l.lift, liftFor(j)); });
+    render();
+    raf = busy ? requestAnimationFrame(frame) : 0;
+  }
+  // hovering a sheet: it steps forward and every sheet above it lifts away, so it shows in full
+  function liftFor(j) {
+    // the sheet under the pointer is revealed; with no pointer on a sheet, the opened sheet stays revealed
+    const f = hover >= 0 ? hover : sel;
+    return (j === sel ? 30 : 0) + (f >= 0 ? (j === f ? 14 : (j < f ? 160 : 0)) : 0);
+  }
+  let hoverT = 0;
+  function setHover(k) {
+    clearTimeout(hoverT);
+    hoverT = setTimeout(() => { hover = k; need(); }, k < 0 ? 140 : 70);
+  }
+  function need() {
+    if (reduce) { st.e = st.eT; st.rz = st.rzT; st.rx = st.rxT; layers.forEach((l, j) => { l.lift = liftFor(j); }); render(); return; }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+
+  // ---------- input ----------
+  toggle.addEventListener('click', () => { st.eT = st.eT > 0.2 ? 0 : 1; setLabel(); need(); });
+  let down = false, moved = 0, px = 0, py = 0;
+  stage.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('#toggle,#lang,#theme')) return;
+    down = true; moved = 0; px = ev.clientX; py = ev.clientY;
+  });
+  addEventListener('pointermove', (ev) => {
+    if (!down) return;
+    const dx = ev.clientX - px, dy = ev.clientY - py; px = ev.clientX; py = ev.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 5) stage.classList.add('turning');
+    st.rzT += dx * 0.4; st.rxT = clamp(st.rxT - dy * 0.3, 20, 80);
+    st.rz = st.rzT; st.rx = st.rxT; render();
+  });
+  const up = () => { down = false; stage.classList.remove('turning'); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', (ev) => {
+    ev.preventDefault();
+    st.eT = clamp(st.eT - ev.deltaY * 0.0014, 0, 1); setLabel(); need();
+  }, { passive: false });
+  layers.forEach((l, k) => {
+    l.el.addEventListener('click', () => { if (moved > 5) return; select(sel === k ? -1 : k); });
+    l.el.addEventListener('pointerenter', () => setHover(k));
+    l.el.addEventListener('pointerleave', () => setHover(-1));
+    l.el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); select(sel === k ? -1 : k); } });
+  });
+  stage.addEventListener('keydown', (ev) => {
+    const m = { ArrowLeft: () => st.rzT -= 12, ArrowRight: () => st.rzT += 12, ArrowUp: () => st.rxT = clamp(st.rxT + 6, 20, 80), ArrowDown: () => st.rxT = clamp(st.rxT - 6, 20, 80) };
+    if (ev.target !== stage) return;
+    if (ev.key === ' ') { ev.preventDefault(); st.eT = st.eT > 0.2 ? 0 : 1; setLabel(); need(); }
+    else if (m[ev.key]) { ev.preventDefault(); m[ev.key](); need(); }
+  });
+
+  // first-visit tip: goes away on the first touch of the stage, or after a few seconds
+  let tipOn = true;
+  const hideTip = () => { if (!tipOn) return; tipOn = false; tip.classList.add('off'); };
+  setTimeout(hideTip, 9000);
+  ['pointerdown', 'wheel', 'keydown'].forEach((t) => stage.addEventListener(t, hideTip, { passive: true }));
+
+  // ---------- LED glow follows the pointer ----------
+  layers.forEach((l) => l.el.addEventListener('pointermove', (ev) => {
+    const w = l.el.offsetWidth || 1, h = l.el.offsetHeight || 1;
+    l.el.style.setProperty('--mx', clamp(ev.offsetX / w * 100, 0, 100) + '%');
+    l.el.style.setProperty('--my', clamp(ev.offsetY / h * 100, 0, 100) + '%');
+  }));
+  document.querySelectorAll('.card').forEach((c) => c.addEventListener('pointermove', (ev) => {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--cx', (ev.clientX - r.left) + 'px'); c.style.setProperty('--cy', (ev.clientY - r.top) + 'px');
+  }));
+
+  // ---------- light / dark mode ----------
+  const themeBtn = $('#theme');
+  let mode = 'dark';
+  try { const m = localStorage.getItem('portfolio-mode'); if (m === 'light' || m === 'dark') mode = m; } catch (e) {}
+  const LIGHTING = { dark: { bright: 0.9, warm: 0, glow: 0.3, sx: 8, sy: 10 }, light: { bright: 1, warm: 0.05, glow: 0.55, sx: 12, sy: 14 } };
+  function updateThemeLabel() {
+    const t = mode === 'dark' ? L[lang].ui.toLight : L[lang].ui.toDark;
+    themeBtn.setAttribute('aria-label', t); themeBtn.title = t;
+  }
+  function applyMode() {
+    const v = LIGHTING[mode], r = document.documentElement.style;
+    document.documentElement.dataset.mode = mode;
+    r.setProperty('--bright', v.bright); r.setProperty('--warm', v.warm); r.setProperty('--glow', v.glow);
+    r.setProperty('--sx', v.sx); r.setProperty('--sy', v.sy);
+    updateThemeLabel();
+  }
+  themeBtn.addEventListener('click', () => {
+    mode = mode === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('portfolio-mode', mode); } catch (e) {}
+    applyMode();
+  });
+
+  // ---------- start ----------
+  applyMode(); applyLang();
+  if (!reduce) { st.e = 0; }
+  need();
+})();
+</script>
+
+</body>
+</html>
