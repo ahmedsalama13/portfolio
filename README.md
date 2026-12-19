@@ -42,10 +42,7 @@ A single-file, interactive personal portfolio designed as **five stacked paper s
 
 > 💡 **Built with zero frameworks, zero bundlers, and zero build steps** — everything lives inside one self-contained `index.html`.
 
-
-<details>
-<summary><b>📸 Preview & Screenshots</b></summary>
-<br/>
+## 📸 Preview & Screenshots
 
 | 🌙 Dark Mode | ☀️ Light Mode |
 | :---: | :---: |
@@ -56,7 +53,6 @@ A single-file, interactive personal portfolio designed as **five stacked paper s
   <img src="./screenshots/mobile.jpeg" width="320" alt="Mobile View" />
 </p>
 
-</details>
 
 ---
 
