@@ -42,15 +42,19 @@ A single-file, interactive personal portfolio designed as **five stacked paper s
 
 > 💡 **Built with zero frameworks, zero bundlers, and zero build steps** — everything lives inside one self-contained `index.html`.
 
+
 <details>
-<summary><b>📸 Preview & Screenshots (أضف صور البورتفوليو هنا)</b></summary>
+<summary><b>📸 Preview & Screenshots</b></summary>
 <br/>
 
 | 🌙 Dark Mode | ☀️ Light Mode |
 | :---: | :---: |
-| `<!-- ضع رابط صورة أو GIF هنا -->` | `<!-- ضع رابط صورة أو GIF هنا -->` |
-| **🌍 Arabic (RTL)** | **📱 Mobile View** |
-| `<!-- ضع رابط صورة هنا -->` | `<!-- ضع رابط صورة هنا -->` |
+| ![Dark Mode](./screenshots/dark.jpeg) | ![Light Mode](./screenshots/light.jpeg) |
+
+<p align="center">
+  <b>📱 Mobile View</b><br/>
+  <img src="./screenshots/mobile.jpeg" width="320" alt="Mobile View" />
+</p>
 
 </details>
 
